@@ -35,7 +35,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
 
 import msgspec.json
 from huggingface_hub import model_info
@@ -69,7 +68,7 @@ from inference_endpoint.config.schema import (
     TestMode,
     TestType,
 )
-from inference_endpoint.core.types import QueryResult
+from inference_endpoint.core.types import QueryResult, resolve_endpoint_url
 from inference_endpoint.dataset_manager.dataset import Dataset
 from inference_endpoint.dataset_manager.factory import DataLoaderFactory
 from inference_endpoint.endpoint_client.cpu_affinity import AffinityPlan, pin_loadgen
@@ -500,7 +499,7 @@ async def _run_benchmark_async(
             # client.api_type is propagated from endpoint_config.api_type by
             # BenchmarkConfig._propagate_client_api_type — no override needed here.
             http_config = config.settings.client.with_updates(
-                endpoint_urls=[urljoin(e, api_type.default_route()) for e in endpoints],
+                endpoint_urls=[resolve_endpoint_url(e, api_type) for e in endpoints],
                 api_key=config.endpoint_config.api_key,
                 event_logs_dir=ctx.report_dir,
                 cpu_affinity=ctx.affinity_plan,

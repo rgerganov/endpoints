@@ -23,6 +23,7 @@ import time
 import uuid
 from enum import Enum
 from typing import Any
+from urllib.parse import urlparse
 
 import msgspec
 
@@ -39,7 +40,7 @@ class APIType(str, Enum):
     VIDEOGEN = "videogen"
 
     def default_route(self) -> str:
-        """Return the default HTTP path for this API type."""
+        """Return the default HTTP path for this API type (used for bare-host URLs)."""
         match self:
             case APIType.OPENAI:
                 return "/v1/chat/completions"
@@ -49,6 +50,41 @@ class APIType(str, Enum):
                 return "/v1/videos/generations"
             case _:
                 raise ValueError(f"Invalid API type: {self}")
+
+    def operation_suffix(self) -> str:
+        """Return the operation-specific path segment without the API version prefix.
+
+        Used when the endpoint URL already contains a custom base path (e.g.
+        ``https://host/api/v1/openai/v1``), so only the trailing operation
+        segment needs to be appended rather than the full versioned route.
+        """
+        match self:
+            case APIType.OPENAI:
+                return "chat/completions"
+            case APIType.SGLANG:
+                return "generate"
+            case APIType.VIDEOGEN:
+                return "videos/generations"
+            case _:
+                raise ValueError(f"Invalid API type: {self}")
+
+
+def resolve_endpoint_url(endpoint: str, api_type: APIType) -> str:
+    """Resolve the full URL to POST to for a given endpoint base and API type.
+
+    Two behaviours:
+    - Bare host (path is empty or ``/``): append the full versioned default
+      route, e.g. ``http://host:8000`` → ``http://host:8000/v1/chat/completions``.
+    - Custom base path: append only the operation suffix, e.g.
+      ``https://host/api/v1/openai/v1`` → ``https://host/api/v1/openai/v1/chat/completions``.
+
+    This avoids the ``urllib.parse.urljoin`` pitfall where an absolute-path
+    second argument silently discards the base URL's custom path prefix.
+    """
+    path = urlparse(endpoint).path
+    if path in ("", "/"):
+        return endpoint.rstrip("/") + api_type.default_route()
+    return endpoint.rstrip("/") + "/" + api_type.operation_suffix()
 
 
 class QueryStatus(Enum):

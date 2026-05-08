@@ -21,14 +21,13 @@ import asyncio
 import logging
 import time
 from typing import Annotated
-from urllib.parse import urljoin
 
 import cyclopts
 from pydantic import BaseModel, ConfigDict, Field
 
 from inference_endpoint.async_utils.runner import run_async
 from inference_endpoint.config.schema import APIType
-from inference_endpoint.core.types import Query, QueryResult
+from inference_endpoint.core.types import Query, QueryResult, resolve_endpoint_url
 from inference_endpoint.endpoint_client.config import HTTPClientConfig
 from inference_endpoint.endpoint_client.http_client import HTTPEndpointClient
 from inference_endpoint.exceptions import (
@@ -115,7 +114,7 @@ async def _probe_async(config: ProbeConfig) -> None:
         # Disable warmup for probe - it's a quick health check
         http_config = HTTPClientConfig(
             endpoint_urls=[
-                urljoin(e, api_type.default_route()) for e in endpoints.split(",")
+                resolve_endpoint_url(e, api_type) for e in endpoints.split(",")
             ],
             api_type=api_type,
             num_workers=1,
