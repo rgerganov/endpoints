@@ -134,6 +134,16 @@ class HTTPClientConfig(WithUpdatesMixin, BaseModel):
         0.5, description="Force kill timeout after graceful wait (seconds)"
     )
 
+    # TLS certificate verification.
+    # Set to False to skip certificate verification (e.g. self-signed certs).
+    ssl_verify: Annotated[
+        bool,
+        cyclopts.Parameter(
+            alias="--ssl-verify",
+            help="Verify TLS certificates (set to false to skip, e.g. self-signed certs)",
+        ),
+    ] = Field(True, description="Verify TLS certificates")
+
     # Connection idle timeout - discard connections idle longer than this.
     # Two fold benefits:
     # 1. Prevents keep-alive race condition where server closes idle connection

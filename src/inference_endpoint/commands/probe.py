@@ -58,6 +58,13 @@ class ProbeConfig(BaseModel):
     prompt: str = Field(
         "Please write me a joke in 30 words.", description="Test prompt"
     )
+    ssl_verify: Annotated[
+        bool,
+        cyclopts.Parameter(
+            alias="--ssl-verify",
+            help="Verify TLS certificates (set to false to skip, e.g. self-signed certs)",
+        ),
+    ] = True
 
 
 def execute_probe(config: ProbeConfig) -> None:
@@ -113,6 +120,7 @@ async def _probe_async(config: ProbeConfig) -> None:
             api_type=api_type,
             num_workers=1,
             warmup_connections=0,
+            ssl_verify=config.ssl_verify,
         )
         # Client creates its own event loop in a separate thread
         client = HTTPEndpointClient(http_config)
