@@ -247,8 +247,11 @@ class HttpResponseProtocol(asyncio.Protocol):
         """
         self._connection_lost = True
         self._signal_stream_end()  # Unblock any waiting iter_body()
-        # Return True to keep transport open briefly for pending data processing
-        return True
+        # Return None (close transport). Returning True to keep the transport
+        # half-open is never useful here: the server has already sent FIN so it
+        # won't respond. asyncio also silently ignores True for SSL transports
+        # and emits a noisy warning, so returning None is unconditionally correct.
+        return None
 
     # -------------------------------------------------------------------------
     # httptools callbacks

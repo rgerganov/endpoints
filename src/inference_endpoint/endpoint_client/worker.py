@@ -231,6 +231,13 @@ class Worker:
 
             # Warmup connection pool if enabled
             warmup_cfg = self.http_config.warmup_connections
+            # Auto-warmup (-1) is disabled for SSL: the formula derives O(pool_size/2)
+            # parallel TLS handshakes per worker, which overwhelms both the client OS
+            # and the server during initialization and causes the 60s init timeout.
+            # Explicit warmup counts (warmup_cfg > 0) are honoured as-is — the user
+            # is assumed to know the server can handle that many concurrent handshakes.
+            if warmup_cfg == -1 and self._ssl_context is not None:
+                warmup_cfg = 0
             if warmup_cfg != 0:
                 if warmup_cfg == -1:
                     # Auto: 50% of pool (safe default)
